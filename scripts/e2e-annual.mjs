@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const page = await browser.newPage({ viewport: { width: 1600, height: 950 } });
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+page.on('console', m => { if (m.type()==='error') errs.push(m.text()); });
+await page.goto('http://localhost:4401/#/annual', { waitUntil: 'networkidle' });
+await page.waitForTimeout(1000);
+await page.selectOption('.page:visible .side select', '20');
+const t0 = Date.now();
+await page.locator('.page:visible .side button.btn.primary').click();
+await page.waitForFunction(() => document.querySelector('#annual-info')?.textContent?.includes('GWh'), { timeout: 300000 });
+console.log('annual wall ms:', Date.now()-t0);
+console.log('info:', (await page.locator('#annual-info').textContent()).replace(/\s+/g,' ').slice(0,220));
+await page.waitForTimeout(800);
+await page.screenshot({ path: 'scripts/shots/annual-run.png', fullPage: false });
+console.log('errors:', errs.slice(0,3));
+await browser.close();
